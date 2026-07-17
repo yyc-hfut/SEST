@@ -1,0 +1,116 @@
+version: 1
+name: sest_noxi_extraction_config
+description: "Feature extraction config for NoXi/Noxi-J/MPIIGI reproduction."
+
+paths:
+  cluster_env:
+    # Root directory containing NoXi/ and Noxi-J/.
+    DATA_ROOT: "/path/to/data/root"
+    # Root directory containing local Hugging Face model folders.
+    HF_MODEL_ROOT: "/path/to/huggingface/model/root"
+  data_roots:
+    noxi: "${DATA_ROOT}/NoXi"
+    noxi_j: "${DATA_ROOT}/Noxi-J"
+    mpiigi: "${DATA_ROOT}/MPIIGroupInteraction"
+  data_splits:
+    noxi:
+      - "train"
+      - "val"
+      - "test-base"
+      - "test-additional"
+    noxi_j:
+      - "train"
+      - "val"
+      - "test"
+    mpiigi:
+      - "train_new"
+      - "val_new"
+      - "test"
+  model_caches:
+    whisper: "${HF_MODEL_ROOT}/whisper-large-v3"
+
+runtime:
+  skip_existing_outputs: true
+  dataloader_num_workers: 4
+
+extractors:
+  audio_features:
+    script: "audio_features.py"
+    enabled: true
+    raw_input_suffix: "audio.wav"
+    input_suffix: "_16khz.wav"
+    resample_if_missing: true
+    sample_rate: 16000
+    channels: 1
+    target_fps: 25
+    default_dataset: "noxi"
+    default_split: "train"
+    default_extractors:
+      - "whisper"
+    models:
+      whisper:
+        output_suffix: "_whisper.npy"
+        model_name: "${HF_MODEL_ROOT}/whisper-large-v3"
+        cache_dir: "${HF_MODEL_ROOT}/whisper-large-v3"
+        feature_dim: 1280
+        alignment: "Average adjacent Whisper encoder frames and trim or pad to expected length."
+    commands:
+      noxi_train_whisper: "python audio_features.py --dataset noxi --split train --extractors whisper"
+      noxi_val_whisper: "python audio_features.py --dataset noxi --split val --extractors whisper"
+      noxi_test_base_whisper: "python audio_features.py --dataset noxi --split test-base --extractors whisper"
+      noxi_test_additional_whisper: "python audio_features.py --dataset noxi --split test-additional --extractors whisper"
+      noxi_j_train_whisper: "python audio_features.py --dataset noxi_j --split train --extractors whisper"
+      noxi_j_val_whisper: "python audio_features.py --dataset noxi_j --split val --extractors whisper"
+      noxi_j_test_whisper: "python audio_features.py --dataset noxi_j --split test --extractors whisper"
+
+  gemini_window_features:
+    script: "gemini_window_features.py"
+    enabled: true
+    default_model: "gemini-embedding-2"
+    target_fps: 25
+    window_frames: 288
+    core_frames: 96
+    context_frames: 96
+    stride_frames: 288
+    output_suffix_template: ".gemini_{modality}_288_stride288.npz"
+    alignment: "One embedding per SEST-aligned 288-frame window [core_start-96, core_start+192], indexed by core_start."
+    api_keys:
+      # Fill keys locally or pass --api-key on the command line.
+      # Empty keys are skipped. Do not commit private API keys.
+      - key: ""
+        label: "key1"
+        max_per_minute: 90
+        max_per_day: 1000
+      - key: ""
+        label: "key2"
+        max_per_minute: 90
+        max_per_day: 1000
+      - key: ""
+        label: "key3"
+        max_per_minute: 90
+        max_per_day: 1000
+    retry:
+      max_attempts: 4
+      cooldown_seconds: 60
+    text_context:
+      enabled: true
+      context_turns: 12
+      include_partner: true
+      max_prompt_chars: 6000
+    commands:
+      noxi_train_avt: "python gemini_window_features.py --dataset noxi --split train --modality avt"
+      noxi_val_avt: "python gemini_window_features.py --dataset noxi --split val --modality avt"
+      noxi_test_base_avt: "python gemini_window_features.py --dataset noxi --split test-base --modality avt"
+      noxi_test_additional_avt: "python gemini_window_features.py --dataset noxi --split test-additional --modality avt"
+      noxi_j_train_avt: "python gemini_window_features.py --dataset noxi_j --split train --modality avt"
+      noxi_j_val_avt: "python gemini_window_features.py --dataset noxi_j --split val --modality avt"
+      noxi_j_test_avt: "python gemini_window_features.py --dataset noxi_j --split test --modality avt"
+      mpiigi_train_avt: "python gemini_window_features.py --dataset mpiigi --split train_new --modality avt --output-root ${DATA_ROOT}/MPIIGroupInteraction/train_new"
+      mpiigi_val_avt: "python gemini_window_features.py --dataset mpiigi --split val_new --modality avt --output-root ${DATA_ROOT}/MPIIGroupInteraction/val_new"
+      mpiigi_test_avt: "python gemini_window_features.py --dataset mpiigi --split test --modality avt --output-root ${DATA_ROOT}/MPIIGroupInteraction/test"
+
+audit_notes:
+  - "This file records NoXi/Noxi-J/MPIIGI extraction scripts included in SEST."
+  - "Audio resampling and Whisper extraction are handled by audio_features.py."
+  - "Gemini multimodal features can be extracted with --modality avt, which combines text, audio, and video in one embedding request."
+  - "Gemini features are saved as *.gemini_{modality}_288_stride288.npz with SEST-aligned core_starts metadata."

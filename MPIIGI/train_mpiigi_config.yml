@@ -1,0 +1,47 @@
+version: 1
+name: sest_mpiigi
+
+paths:
+  data_root: "${DATA_ROOT}"
+  checkpoint_root: "${CHECKPOINT_ROOT}"
+  train_dir: "${DATA_ROOT}/MPIIGroupInteraction/train_new"
+  val_dir: "${DATA_ROOT}/MPIIGroupInteraction/val_new"
+
+training:
+  epochs: 40
+  batch_size: 16
+  val_batch_size: 64
+  num_workers: 4
+  learning_rate: 0.00005
+  weight_decay: 0.0
+  ema_decay: 0.99
+  early_stop_patience: 7
+  seed_start: 40
+  seed_end: 44
+  window_stride: 288
+  sparse_num: 3
+  normalization: true
+
+model:
+  partner_mode: "mean" # options: "mean", "random", "no_partner"
+  partner_seed: 0
+  dataset_embedding: true
+  embedding_dim: 512
+  num_datasets: 3
+  domain_id: 2
+  gemini_enabled: true
+  gemini_suffix: ".gemini_avt_288_stride288.npz"
+  gemini_hidden_dim: 128
+  gemini_missing: "nearest"
+
+features:
+  preset: "MPIIGI_base"
+  presets:
+    MPIIGI_base:
+      modalities:
+        - ".audio.egemapsv2.stream"
+        - ".audio_whisper.npy"
+        - ".openface2.stream"
+        - ".videomae.stream"
+        - ".openpose.stream"
+      dims: [88, 1280, 714, 1408, 139]

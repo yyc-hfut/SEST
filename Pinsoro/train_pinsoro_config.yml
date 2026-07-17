@@ -1,0 +1,76 @@
+version: 1
+name: sest_pinsoro
+
+paths:
+  data_root: "${DATA_ROOT}"
+  checkpoint_root: "${CHECKPOINT_ROOT}"
+  train_cc: "${DATA_ROOT}/Pinsoro/train-cc"
+  train_cr: "${DATA_ROOT}/Pinsoro/train-cr"
+  val_cc: "${DATA_ROOT}/Pinsoro/val-cc"
+  val_cr: "${DATA_ROOT}/Pinsoro/val-cr"
+
+training:
+  task: "task"
+  epochs: 40
+  batch_size: 16
+  val_batch_size: 64
+  num_workers: 4
+  learning_rate: 0.000001
+  weight_decay: 0.0
+  ema_decay: 0.99
+  early_stop_patience: 5
+  seed_start: 40
+  seed_end: 44
+  window_stride: 96
+  sparse_num: 3
+  ignore_index: -100
+  class_weighted: false
+  normalization: false
+
+model:
+  partner_mode: "role"
+  dataset_embedding: true
+  embedding_dim: 512
+  num_datasets: 2
+
+labels:
+  social:
+    - "solitary"
+    - "onlooker"
+    - "parallel"
+    - "associative"
+    - "cooperative"
+  task:
+    - "goaloriented"
+    - "aimless"
+    - "adultseeking"
+    - "noplay"
+
+clip_norm:
+  enabled: false
+  ranges:
+    clip: [-2.0, 2.0]
+    openpose: [50.0, 900.0]
+    swin: [-1.5, 1.5]
+    videomae: [-3.0, 3.0]
+    w2vbert2: [-1.0, 1.0]
+
+features:
+  preset: "Pinsoro_base"
+  env_preset: "Pinsoro_env_base"
+  presets:
+    Pinsoro_base:
+      modalities:
+        - ".audio.egemapsv2.stream"
+        - ".audio.w2vbert2_embeddings.stream"
+        - ".clip.stream"
+        - ".openface2.stream"
+        - ".openpose.stream"
+      dims: [176, 1024, 512, 714, 139]
+  env_presets:
+    Pinsoro_env_base:
+      modalities:
+        - ".clip.stream"
+        - ".openface2.stream"
+        - ".openpose.stream"
+      dims: [512, 714, 139]

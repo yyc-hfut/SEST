@@ -1,0 +1,33 @@
+name: mee2026
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+
+  # GPU PyTorch stack. Change pytorch-cuda if the cluster provides a different CUDA runtime.
+  - pytorch
+  - pytorch-cuda=12.1
+
+  # Audio feature extraction
+  - ffmpeg
+  - librosa
+  - soundfile
+  - scipy
+
+  # NoXi training / evaluation
+  - numpy
+  - tqdm
+
+  # Config files
+  - pyyaml
+
+  # Hugging Face models for Whisper
+  - pip:
+      - transformers
+      - safetensors
+      - tokenizers
+      - huggingface-hub
+      - google-genai

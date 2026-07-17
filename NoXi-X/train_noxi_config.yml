@@ -1,0 +1,96 @@
+version: 1
+name: sest_noxi_gemini_config
+description: "SEST reproduction config for NoXi/Noxi-J."
+
+cluster_env:
+  # Root directory containing NoXi/ and Noxi-J/.
+  DATA_ROOT: "/path/to/data/root"
+  # Directory where trained checkpoint folders should be saved.
+  CHECKPOINT_ROOT: "/path/to/checkpoint/root"
+
+paths:
+  data_root: "${DATA_ROOT}"
+  checkpoint_root: "${CHECKPOINT_ROOT}"
+  checkpoint_file_prefix: "SEST"
+
+training:
+  feature_preset: "Noxi_base_j-openpose"
+  train_dataset: "noxi+noxi-j"
+  val_dataset: "noxi-j"
+  epochs: 40
+  ema_decay: 0.99
+  warmup_steps: 400
+  core_length: 32
+  extended_length: 32
+  sparse: true
+  sparse_num: 3
+  norm_data: false
+  seed_start: 40
+  seed_end: 44
+  early_stop_patience: 7
+  overwrite_existing: false
+  cross_validation:
+    enabled: false
+    num_folds: 5
+    fold_index: 1
+  test:
+    merge_val: false
+    final_epochs: 7
+
+model:
+  embedding_dim: 512
+  num_datasets: 3
+  partner_mode: "role"
+  use_data_parallel: false
+  compile:
+    enabled: false
+    mode: "default"
+    fullgraph: false
+    dynamic: false
+
+optimizer:
+  name: "adam"
+  learning_rate: 0.00005
+  weight_decay: 0.0
+
+scheduler:
+  name: "cosine"
+  t_max: 10
+  eta_min: 0.00005
+
+dataloader:
+  batch_size: 32
+  val_batch_size: 256
+  num_workers: 8
+  prefetch_factor: 2
+
+normalization:
+  enabled: false
+  batch_size: 256
+
+gemini:
+  enabled: true
+  suffix: ".gemini_avt_288_stride288.npz"
+  hidden_dim: 128
+  missing: "nearest"
+  cache_size: 64
+
+clip_norm:
+  enabled: false
+  ranges:
+    egemapsv2: [-300.0, 300.0]
+    whisper: [-2.2, 2.2]
+    clip: [-1.5, 1.5]
+
+feature_presets:
+  Noxi_base_j-openpose:
+    modalities:
+      - ".audio.egemapsv2.stream"
+      - ".audio_whisper.npy"
+      - ".clip.stream"
+      - ".openface2.stream"
+    dims:
+      - 88
+      - 1280
+      - 512
+      - 714
